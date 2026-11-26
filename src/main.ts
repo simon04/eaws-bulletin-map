@@ -164,7 +164,9 @@ async function buildMap(bulletins: AvalancheBulletin[], date: string) {
   );
   const style = ({ id, elevation, threshold }: MicroRegionElevationProperties): Style => {
     const dangerRatings = bulletingsByRegionID[id]?.dangerRatings ?? [];
-    if (
+    if (route.elevation !== "1") {
+      elevation = "low_high"; // one danger rating (maximum) per micro-region
+    } else if (
       elevation === "high" &&
       dangerRatings
         .map((rating) => rating.elevation?.lowerBound)
