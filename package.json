@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@albina-euregio/linea": "9.4.0",
-    "@eaws/micro-regions_names": "9.3.3",
-    "@eaws/outline_properties": "9.3.3",
+    "@eaws/micro-regions_names": "9.3.4",
+    "@eaws/outline_properties": "9.3.4",
     "es-toolkit": "1.53.2",
     "ol": "10.11.0",
     "ol-ext": "4.0.39",
