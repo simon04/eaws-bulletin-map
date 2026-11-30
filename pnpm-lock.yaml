@@ -198,8 +198,8 @@ importers:
   .:
     dependencies:
       '@albina-euregio/linea':
-        specifier: 9.3.0
-        version: 9.3.0(valibot@1.5.0(typescript@7.0.2))
+        specifier: 9.4.0
+        version: 9.4.0(valibot@1.5.0(typescript@7.0.2))
       '@eaws/micro-regions_names':
         specifier: 9.3.3
         version: 9.3.3
@@ -237,8 +237,8 @@ importers:
 
 packages:
 
-  '@albina-euregio/linea@9.3.0':
-    resolution: {integrity: sha1-wtbkYWse9ioQaZOcI1ZBm84x8Us=, tarball: https://gitlab.com/api/v4/projects/70517866/packages/npm/@albina-euregio/linea/-/@albina-euregio/linea-9.3.0.tgz}
+  '@albina-euregio/linea@9.4.0':
+    resolution: {integrity: sha1-QKGuWmk1MYJ8gJb9r9eBrzOtOP8=, tarball: https://gitlab.com/api/v4/projects/70517866/packages/npm/@albina-euregio/linea/-/@albina-euregio/linea-9.4.0.tgz}
     peerDependencies:
       valibot: ^1.5.0
 
@@ -1407,7 +1407,7 @@ packages:
 
 snapshots:
 
-  '@albina-euregio/linea@9.3.0(valibot@1.5.0(typescript@7.0.2))':
+  '@albina-euregio/linea@9.4.0(valibot@1.5.0(typescript@7.0.2))':
     dependencies:
       air-datepicker: 3.6.0
       temporal-polyfill: 1.0.8

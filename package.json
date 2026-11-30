@@ -11,7 +11,7 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "@albina-euregio/linea": "9.3.0",
+    "@albina-euregio/linea": "9.4.0",
     "@eaws/micro-regions_names": "9.3.3",
     "@eaws/outline_properties": "9.3.3",
     "es-toolkit": "1.53.2",
