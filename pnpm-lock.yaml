@@ -199,7 +199,7 @@ importers:
     dependencies:
       '@albina-euregio/linea':
         specifier: 9.7.0
-        version: 9.7.0(valibot@1.5.0(typescript@7.0.2))
+        version: 9.7.0(valibot@1.6.0(typescript@7.0.2))
       '@eaws/micro-regions_names':
         specifier: 9.5.0
         version: 9.5.0
@@ -222,8 +222,8 @@ importers:
         specifier: 4.5.0
         version: 4.5.0
       valibot:
-        specifier: 1.5.0
-        version: 1.5.0(typescript@7.0.2)
+        specifier: 1.6.0
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       typescript:
         specifier: 7.0.2
@@ -1301,8 +1301,8 @@ packages:
   uplot@1.6.32:
     resolution: {integrity: sha512-KIMVnG68zvu5XXUbC4LQEPnhwOxBuLyW1AHtpm6IKTXImkbLgkMy+jabjLgSLMasNuGGzQm/ep3tOkyTxpiQIw==}
 
-  valibot@1.5.0:
-    resolution: {integrity: sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ==}
+  valibot@1.6.0:
+    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
     peerDependencies:
       typescript: '>=5'
     peerDependenciesMeta:
@@ -1407,12 +1407,12 @@ packages:
 
 snapshots:
 
-  '@albina-euregio/linea@9.7.0(valibot@1.5.0(typescript@7.0.2))':
+  '@albina-euregio/linea@9.7.0(valibot@1.6.0(typescript@7.0.2))':
     dependencies:
       air-datepicker: 3.6.0
       temporal-polyfill: 1.0.9
       uplot: 1.6.32
-      valibot: 1.5.0(typescript@7.0.2)
+      valibot: 1.6.0(typescript@7.0.2)
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -2142,7 +2142,7 @@ snapshots:
 
   uplot@1.6.32: {}
 
-  valibot@1.5.0(typescript@7.0.2):
+  valibot@1.6.0(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
