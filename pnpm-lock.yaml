@@ -198,8 +198,8 @@ importers:
   .:
     dependencies:
       '@albina-euregio/linea':
-        specifier: 9.4.0
-        version: 9.4.0(valibot@1.5.0(typescript@7.0.2))
+        specifier: 9.7.0
+        version: 9.7.0(valibot@1.5.0(typescript@7.0.2))
       '@eaws/micro-regions_names':
         specifier: 9.5.0
         version: 9.5.0
@@ -237,8 +237,8 @@ importers:
 
 packages:
 
-  '@albina-euregio/linea@9.4.0':
-    resolution: {integrity: sha1-QKGuWmk1MYJ8gJb9r9eBrzOtOP8=, tarball: https://gitlab.com/api/v4/projects/70517866/packages/npm/@albina-euregio/linea/-/@albina-euregio/linea-9.4.0.tgz}
+  '@albina-euregio/linea@9.7.0':
+    resolution: {integrity: sha1-IP4XhW6EmCNhdyaAkYJcA9G9yQg=, tarball: https://gitlab.com/api/v4/projects/70517866/packages/npm/@albina-euregio/linea/-/@albina-euregio/linea-9.7.0.tgz}
     peerDependencies:
       valibot: ^1.5.0
 
@@ -1251,14 +1251,14 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  temporal-polyfill@1.0.8:
-    resolution: {integrity: sha512-RCCGa0GddT099XG49ijdD0tDf86L8vfuZun1+JyJiO4Y2NP9PACQsG0OnvNPXwVLisdvhr/zqL2nhKQmXXx08A==}
+  temporal-polyfill@1.0.9:
+    resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
 
   temporal-spec@1.0.1:
     resolution: {integrity: sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==}
 
-  temporal-utils@1.0.4:
-    resolution: {integrity: sha512-4mAcgbWlaxe+gn23gk8g0iHxCVGVOhKzSCfF5HM3lfvH8BdT+/pBmH/R/E4CrIse+koUgs8ThkPzCLnui6Fi8w==}
+  temporal-utils@1.0.5:
+    resolution: {integrity: sha512-8gRTzLbYDO3e4riWZ+wbKQ70Q8A5j8EI7fpSPgni151f/dDg26mPwfin1d/xk0TssDGuPE3hNfUwWsZf9DZi3A==}
 
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
@@ -1407,10 +1407,10 @@ packages:
 
 snapshots:
 
-  '@albina-euregio/linea@9.4.0(valibot@1.5.0(typescript@7.0.2))':
+  '@albina-euregio/linea@9.7.0(valibot@1.5.0(typescript@7.0.2))':
     dependencies:
       air-datepicker: 3.6.0
-      temporal-polyfill: 1.0.8
+      temporal-polyfill: 1.0.9
       uplot: 1.6.32
       valibot: 1.5.0(typescript@7.0.2)
 
@@ -2080,14 +2080,14 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  temporal-polyfill@1.0.8:
+  temporal-polyfill@1.0.9:
     dependencies:
       temporal-spec: 1.0.1
-      temporal-utils: 1.0.4
+      temporal-utils: 1.0.5
 
   temporal-spec@1.0.1: {}
 
-  temporal-utils@1.0.4: {}
+  temporal-utils@1.0.5: {}
 
   tinybench@6.2.5: {}
 
