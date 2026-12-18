@@ -14,7 +14,7 @@
     "@albina-euregio/linea": "9.7.0",
     "@eaws/micro-regions_names": "9.5.0",
     "@eaws/outline_properties": "9.5.0",
-    "es-toolkit": "1.53.2",
+    "es-toolkit": "1.54.0",
     "ol": "10.11.0",
     "ol-ext": "4.0.39",
     "ol-pmtiles": "2.0.2",
