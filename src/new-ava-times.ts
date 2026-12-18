@@ -1,59 +1,29 @@
 import "./new-ava-times.css";
 import eawsOutlineProperties from "@eaws/outline_properties/index.json";
-import enRegionNames from "@eaws/micro-regions_names/en.json";
 import {
   type Aspect,
   type AvalancheBulletin,
   type AvalancheProblem,
   AvalancheBulletinsSchema,
-  type AvalancheProblemType,
   type DangerRating,
   type DangerRatingValue,
   type ElevationBoundaryOrBand,
   type Tendency,
   type Texts,
-  type ValidTimePeriod,
 } from "./caaml";
 import { DANGER_RATINGS } from "./danger-ratings";
 import { bulletinURL, fetchJSON } from "./fetchBulletins";
+import { isLang, LANG_NAMES, LANGS, loadRegionNames, MESSAGES } from "./new-ava-times-i18n";
 
-const PROBLEMS: Record<AvalancheProblemType, string> = {
-  new_snow: "New snow",
-  wind_slab: "Wind slab",
-  persistent_weak_layers: "Persistent weak layers",
-  wet_snow: "Wet snow",
-  gliding_snow: "Gliding snow",
-  cornices: "Cornices",
-  favourable_situation: "Favourable situation",
-  no_distinct_avalanche_problem: "No distinct avalanche problem",
-};
-
-const DANGER_PATTERNS: Record<string, string> = {
-  DP1: "deep persistent weak layer",
-  DP2: "gliding snow",
-  DP3: "rain",
-  DP4: "cold following warm / warm following cold",
-  DP5: "snowfall after a prolonged period of cold",
-  DP6: "cold, loose snow and wind",
-  DP7: "snow-poor zones in snow-rich surrounding",
-  DP8: "surface hoar blanketed with snow",
-  DP9: "graupel blanketed with snow",
-  DP10: "springtime scenario",
-};
-
-const PERIODS: Record<ValidTimePeriod, string> = {
-  all_day: "All day",
-  earlier: "Morning",
-  later: "Afternoon",
-};
-
-const SIZES = ["", "small", "medium", "large", "very large", "extremely large"];
 const ASPECTS: Aspect[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 const params = new URLSearchParams(location.search);
 const date = params.get("date") || defaultDate();
 const region = params.get("region") || "AT-07";
 const lang = params.get("lang") || "en";
+const uiLang = isLang(lang) ? lang : "en";
+const t = MESSAGES[uiLang];
+let regionNames: Record<string, string> = {};
 
 void main();
 
@@ -65,7 +35,12 @@ async function main() {
   const url = params.get("source") || bulletinURL(date, provider?.id ?? region, lang).url;
   const providerName = provider?.aws[0]?.name;
 
-  const { bulletins } = await fetchJSON(url, { bulletins: [] }, AvalancheBulletinsSchema);
+  document.documentElement.lang = uiLang;
+  const [{ bulletins }, names] = await Promise.all([
+    fetchJSON(url, { bulletins: [] }, AvalancheBulletinsSchema),
+    loadRegionNames(uiLang),
+  ]);
+  regionNames = names;
   bulletins.sort((a, b) => maxDanger(b) - maxDanger(a));
   const leadIndex = Math.max(
     0,
@@ -80,8 +55,8 @@ async function main() {
   if (!lead) {
     main.append(
       h("article", { className: "lead" }, [
-        h("h2", { className: "headline" }, "No Edition Printed Today"),
-        h("p", { className: "deck" }, `No avalanche bulletin could be found for ${region}.`),
+        h("h2", { className: "headline" }, t.noEdition),
+        h("p", { className: "deck" }, t.noBulletin(regionName(region))),
       ]),
     );
   } else {
@@ -89,7 +64,7 @@ async function main() {
       article(lead, true, providerName, leadRegion && (leadRegion.name || regionName(region))),
     );
     if (bulletins.length) {
-      main.append(h("h2", { className: "section-title" }, "Elsewhere in the Mountains"));
+      main.append(h("h2", { className: "section-title" }, t.elsewhere));
       main.append(
         h(
           "div",
@@ -101,15 +76,18 @@ async function main() {
   }
   paper.append(
     h("footer", {}, [
-      h("p", {}, [
-        "Printed from the official avalanche bulletin: ",
-        h("a", { href: url, rel: "external" }, url),
-      ]),
       h(
         "p",
-        {},
-        "Avalanche bulletins are forecasts. Readers venturing into the backcountry do so at their own risk and are advised to assess local conditions.",
+        { className: "languages" },
+        LANGS.flatMap((l, i) => [
+          i ? " · " : "",
+          l === uiLang
+            ? h("b", {}, LANG_NAMES[l])
+            : h("a", { href: langLink(l), lang: l, hreflang: l }, LANG_NAMES[l]),
+        ]),
       ),
+      h("p", {}, [t.printedFrom, h("a", { href: url, rel: "external" }, url)]),
+      h("p", {}, t.disclaimer),
     ]),
   );
 }
@@ -123,27 +101,20 @@ function masthead(lead?: AvalancheBulletin): HTMLElement {
   const tendency = lead?.tendency?.find((t) => t?.tendencyType)?.tendencyType;
   return h("header", { className: "masthead" }, [
     h("div", { className: "flag" }, [
-      h("div", { className: "ear" }, [
-        h("span", {}, "“All the Danger"),
-        h("span", {}, "That’s Fit to Print”"),
-      ]),
+      h("div", { className: "ear" }, [h("span", {}, t.motto[0]), h("span", {}, t.motto[1])]),
       h("h1", {}, [h("a", { href: "?" + params }, "The New Ava Times")]),
       h("div", { className: "ear" }, [
-        h(
-          "span",
-          {},
-          danger ? `Today: ${DANGER_RATINGS[danger].warnLevelNumber}, ${label(danger)}` : "",
-        ),
-        h("span", {}, tendency ? `Tendency: ${tendency}` : ""),
+        h("span", {}, danger ? t.today(DANGER_RATINGS[danger].warnLevelNumber, label(danger)) : ""),
+        h("span", {}, tendency ? t.tendency(t.tendencyTypes[tendency].replace(/\.$/, "")) : ""),
       ]),
     ]),
     h("div", { className: "dateline" }, [
-      h("span", {}, `VOL. ${vol} . . . No. ${no.toLocaleString("en-US")}`),
-      h("span", {}, formatDate(date, { dateStyle: "full" }).toUpperCase()),
+      h("span", {}, t.volume(vol, no.toLocaleString(uiLang))),
+      h("span", {}, formatDate(date, { dateStyle: "full" }).toLocaleUpperCase(uiLang)),
       h("span", {}, [
-        h("a", { href: link(shiftDate(date, -1)) }, "‹ Yesterday"),
+        h("a", { href: link(shiftDate(date, -1)) }, t.yesterday),
         " · ",
-        h("a", { href: link(shiftDate(date, +1)) }, "Tomorrow ›"),
+        h("a", { href: link(shiftDate(date, +1)) }, t.tomorrow),
       ]),
     ]),
   ]);
@@ -160,31 +131,31 @@ function article(
   const kicker =
     leadRegionName ??
     (names.length > 3
-      ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
+      ? `${names.slice(0, 3).join(", ")} ${t.andMore(names.length - 3)}`
       : names.join(", "));
   const headline =
     b.avalancheActivity?.highlights ||
-    (danger ? `Danger Level ${label(danger)}` : "Avalanche Bulletin");
+    (danger ? t.dangerLevel(label(danger)) : t.avalancheBulletin);
   const deck = b.tendency?.find((t) => t?.highlights)?.highlights;
 
   const byline = [
-    providerName && `By ${providerName.toUpperCase()}`,
-    `Published ${formatDateTime(b.publicationTime)}`,
-    b.validTime?.endTime && `Valid until ${formatDateTime(b.validTime.endTime)}`,
-    b.unscheduled && "Updated edition",
+    providerName && t.by(providerName),
+    t.published(formatDateTime(b.publicationTime)),
+    b.validTime?.endTime && t.validUntil(formatDateTime(b.validTime.endTime)),
+    b.unscheduled && t.updatedEdition,
   ].filter(Boolean);
 
   const text: (HTMLElement | undefined)[] = [
     b.highlights ? h("p", { className: "notice" }, b.highlights) : undefined,
-    ...section("Avalanche Activity", b.avalancheActivity, false),
-    ...section("Snowpack", b.snowpackStructure),
+    ...section(t.avalancheActivity, b.avalancheActivity, false),
+    ...section(t.snowpack, b.snowpackStructure),
     dangerPatterns(b),
-    ...section("Weather Review", b.weatherReview),
-    ...section("Weather Forecast", b.weatherForecast),
-    ...section("Travel Advisory", b.travelAdvisory),
-    ...(b.tendency ?? []).flatMap((t) => tendency(t)),
+    ...section(t.weatherReview, b.weatherReview),
+    ...section(t.weatherForecast, b.weatherForecast),
+    ...section(t.travelAdvisory, b.travelAdvisory),
+    ...(b.tendency ?? []).flatMap((x) => tendency(x)),
     h("p", { className: "regions" }, [
-      h("span", { className: "smallcaps" }, "Regions: "),
+      h("span", { className: "smallcaps" }, t.regions),
       names.join(", ") + ".",
     ]),
   ];
@@ -203,16 +174,16 @@ function factBox(b: AvalancheBulletin): HTMLElement {
   const periods = [...new Set(ratings.map((r) => r.validTimePeriod || "all_day"))];
   const problems = b.avalancheProblems ?? [];
   return h("aside", { className: "box" }, [
-    h("h3", {}, "The Danger"),
+    h("h3", {}, t.theDanger),
     ...periods.flatMap((period) => [
-      periods.length > 1 || period !== "all_day" ? h("h4", {}, PERIODS[period]) : undefined,
+      periods.length > 1 || period !== "all_day" ? h("h4", {}, t.periods[period]) : undefined,
       h(
         "table",
         {},
         ratings.filter((r) => (r.validTimePeriod || "all_day") === period).map((r) => dangerRow(r)),
       ),
     ]),
-    problems.length ? h("h3", {}, "Avalanche Problems") : undefined,
+    problems.length ? h("h3", {}, t.avalancheProblems) : undefined,
     problems.length
       ? h(
           "ol",
@@ -226,7 +197,7 @@ function factBox(b: AvalancheBulletin): HTMLElement {
 function dangerRow(r: DangerRating): HTMLElement {
   const rating = DANGER_RATINGS[r.mainValue!];
   const n = rating.warnLevelNumber;
-  return h("tr", { title: rating.text }, [
+  return h("tr", { title: uiLang === "en" ? rating.text : "" }, [
     h("th", {}, capitalize(formatElevation(r.elevation))),
     h("td", { className: "scale" }, "■".repeat(n) + "□".repeat(5 - n)),
     h("td", {}, [h("b", {}, String(n || "–")), " ", label(r.mainValue!)]),
@@ -235,11 +206,11 @@ function dangerRow(r: DangerRating): HTMLElement {
 
 function problem(p: AvalancheProblem): HTMLElement {
   const id = p.problemType.replace(/_/g, "-");
-  const facts = [
-    p.snowpackStability && `stability ${p.snowpackStability.replace(/_/g, " ")}`,
-    p.frequency && `${p.frequency} avalanches`,
-    p.avalancheSize && `${SIZES[p.avalancheSize]} in size`,
-  ].filter(Boolean);
+  const facts = t.problemFacts({
+    stability: p.snowpackStability && t.stability[p.snowpackStability],
+    frequency: p.frequency && t.frequency[p.frequency],
+    size: p.avalancheSize ? t.sizes[p.avalancheSize] : undefined,
+  });
   return h("li", {}, [
     h(
       "a",
@@ -247,10 +218,10 @@ function problem(p: AvalancheProblem): HTMLElement {
         href: `https://www.avalanches.org/standards/avalanche-problems/#${id}`,
         className: "smallcaps",
       },
-      PROBLEMS[p.problemType],
+      t.problems[p.problemType],
     ),
     p.validTimePeriod && p.validTimePeriod !== "all_day"
-      ? ` (${PERIODS[p.validTimePeriod].toLowerCase()})`
+      ? ` (${t.periods[p.validTimePeriod].toLocaleLowerCase(uiLang)})`
       : "",
     h("br"),
     `${formatAspects(p.aspects)}, ${formatElevation(p.elevation)}.`,
@@ -269,18 +240,20 @@ function section(title: string, texts?: Texts, heading = true): HTMLElement[] {
   ].filter((e) => !!e);
 }
 
-function tendency(t?: Tendency): HTMLElement[] {
-  if (!t) return [];
-  const until = t.validTime?.endTime;
+function tendency(x?: Tendency): HTMLElement[] {
+  if (!x) return [];
+  const until = x.validTime?.endTime;
   const title = until
-    ? `Outlook for ${until.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}`
-    : "Outlook";
+    ? t.outlookFor(
+        until.toLocaleDateString(uiLang, { weekday: "long", month: "long", day: "numeric" }),
+      )
+    : t.outlook;
   return [
     h("h3", {}, title),
-    t.tendencyType
-      ? h("p", { className: "highlight" }, `Danger ${tendencyLabel(t.tendencyType)}.`)
+    x.tendencyType
+      ? h("p", { className: "highlight" }, t.tendencyTypes[x.tendencyType])
       : undefined,
-    ...[t.highlights, ...paragraphs(t.comment)].filter(Boolean).map((s) => h("p", {}, s!)),
+    ...[x.highlights, ...paragraphs(x.comment)].filter(Boolean).map((s) => h("p", {}, s!)),
   ].filter((e) => !!e);
 }
 
@@ -288,33 +261,30 @@ function dangerPatterns(b: AvalancheBulletin): HTMLElement | undefined {
   const patterns: string[] = b.customData?.LWD_Tyrol?.dangerPatterns ?? [];
   if (!patterns.length) return;
   return h("p", { className: "patterns" }, [
-    h("span", { className: "smallcaps" }, "Danger patterns: "),
-    patterns.map((p) => `${p.replace("DP", "DP ")} — ${DANGER_PATTERNS[p] ?? p}`).join("; ") + ".",
+    h("span", { className: "smallcaps" }, t.dangerPatterns),
+    patterns
+      .map((p) => `${p.replace("DP", t.patternPrefix + " ")} — ${t.patterns[p] ?? p}`)
+      .join("; ") + ".",
   ]);
-}
-
-function tendencyLabel(t: string): string {
-  return t === "steady" ? "remains steady" : t;
 }
 
 function formatElevation(e?: ElevationBoundaryOrBand): string {
   const f = (x: string) =>
-    /^\d+$/.test(x) ? `${Number(x).toLocaleString("en-US")} m` : `the ${x}`;
+    /^\d+$/.test(x) ? `${Number(x).toLocaleString(uiLang)} m` : x === "treeline" ? t.treeline : x;
   const { lowerBound: lo, upperBound: hi } = e ?? {};
-  if (lo && hi) return `between ${f(lo)} and ${f(hi)}`;
-  if (lo) return `above ${f(lo)}`;
-  if (hi) return `below ${f(hi)}`;
-  return "all elevations";
+  if (lo && hi) return t.between(f(lo), f(hi));
+  if (lo) return t.above(f(lo));
+  if (hi) return t.below(f(hi));
+  return t.allElevations;
 }
 
 function formatAspects(aspects?: Aspect[]): string {
   const set = new Set<Aspect>(aspects?.filter((a) => a !== "n/a"));
-  if (!set.size) return "All aspects";
-  if (set.size === 8) return "All aspects";
+  if (!set.size || set.size === 8) return t.allAspects;
   // start the clockwise sequence right after an omitted aspect
   const i = ASPECTS.findIndex((a, i) => set.has(a) && !set.has(ASPECTS[(i + 7) % 8]));
   const ordered = [...ASPECTS.slice(i), ...ASPECTS.slice(0, i)].filter((a) => set.has(a));
-  return `${ordered.join("–")} aspects`;
+  return t.someAspects(ordered.map((a) => t.aspects[ASPECTS.indexOf(a)]).join("–"));
 }
 
 function maxDangerValue(b: AvalancheBulletin): DangerRatingValue | undefined {
@@ -330,7 +300,7 @@ function maxDanger(b: AvalancheBulletin): number {
 }
 
 function label(v: DangerRatingValue): string {
-  return capitalize(v.replace(/_/g, " "));
+  return t.dangerRatings[v];
 }
 
 function capitalize(s: string): string {
@@ -347,11 +317,11 @@ function paragraphs(html?: string): string[] {
 }
 
 function formatDate(d: string, options: Intl.DateTimeFormatOptions): string {
-  return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  return new Date(d + "T12:00:00Z").toLocaleDateString(uiLang, { ...options, timeZone: "UTC" });
 }
 
 function formatDateTime(d: Date): string {
-  return d.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  return d.toLocaleString(uiLang, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function shiftDate(d: string, days: number): string {
@@ -364,6 +334,13 @@ function defaultDate(): string {
   const now = new Date();
   if (now.getHours() >= 17) now.setDate(now.getDate() + 1); // tomorrow
   return now.toISOString().slice(0, 10);
+}
+
+function langLink(l: string): string {
+  const p = new URLSearchParams(params);
+  p.set("lang", l);
+  p.delete("source");
+  return "?" + p;
 }
 
 function link(d: string): string {
@@ -414,5 +391,5 @@ function h<K extends keyof HTMLElementTagNameMap>(
 }
 
 function regionName(id: string): string {
-  return (enRegionNames as Record<string, string>)[id] ?? id;
+  return regionNames[id] ?? id;
 }
