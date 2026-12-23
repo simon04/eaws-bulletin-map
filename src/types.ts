@@ -5,6 +5,7 @@ export type LanguageCode = string;
 
 export interface MicroRegionElevationProperties {
   id: string;
+  outline?: string;
   elevation: "high" | "low" | "low_high";
   "elevation line_visualization"?: number;
   threshold?: number;
@@ -14,6 +15,7 @@ export interface MicroRegionElevationProperties {
 
 export interface MicroRegionProperties {
   id: string;
+  outline?: string;
   start_date?: string;
   end_date?: string;
 }
