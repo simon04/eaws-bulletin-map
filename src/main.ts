@@ -24,7 +24,6 @@ import type {
   FeatureProperties,
   MicroRegionElevationProperties,
   MicroRegionProperties,
-  Region,
 } from "./types";
 import { type AvalancheBulletin } from "./caaml";
 import { DANGER_RATINGS } from "./danger-ratings";
@@ -238,7 +237,10 @@ async function buildMarkerMap(bulletins: AvalancheBulletin[]) {
     "pointermove",
     throttle((e) => {
       requestAnimationFrame(() => {
-        layer.set("regionIDs", findMicroRegionIDs(e));
+        layer.set(
+          "regionIDs",
+          findMicroRegions(e).map((r) => r.id),
+        );
       });
     }, 50),
   );
@@ -251,10 +253,11 @@ async function buildMarkerMap(bulletins: AvalancheBulletin[]) {
       popup.show(e.coordinate, getWeatherStationPopup(weatherStation));
       return;
     }
-    const regionIDs = findMicroRegionIDs(e);
-    if (!regionIDs.length) {
+    const microRegions = findMicroRegions(e);
+    if (!microRegions.length) {
       return;
     }
+    const regionIDs = microRegions.map((r) => r.id);
     const bulletin = bulletins.find((b) => b.regions?.some((r) => regionIDs.includes(r.regionID)));
     if (bulletin) {
       const regionID = bulletin.regions?.map((r) => r.regionID).find((r) => regionIDs.includes(r));
@@ -272,18 +275,18 @@ async function buildMarkerMap(bulletins: AvalancheBulletin[]) {
   });
 }
 
-function findMicroRegionIDs(e: MapBrowserEvent<any>): Region[] {
+function findMicroRegions(
+  e: MapBrowserEvent<any>,
+): (MicroRegionProperties | MicroRegionElevationProperties)[] {
   return map
     .getFeaturesAtPixel(e.pixel)
-    .filter((feature) => {
-      const properties = feature.getProperties() as FeatureProperties;
-      return (
-        filterFeature(properties, route.date) &&
-        (properties.layer === "micro-regions" || properties.layer === "micro-regions_elevation")
-      );
-    })
-    .map((feature) => feature.getProperties().id as Region)
-    .sort((id1, id2) => id1.localeCompare(id2));
+    .map((feature) => feature.getProperties() as FeatureProperties)
+    .filter(
+      (properties) =>
+        properties.layer === "micro-regions" || properties.layer === "micro-regions_elevation",
+    )
+    .filter((properties) => filterFeature(properties, route.date))
+    .sort((r1, r2) => r1.id.localeCompare(r2.id));
 }
 
 function filterFeature(
