@@ -6,23 +6,32 @@ import Stroke from "ol/style/Stroke";
 import Fill from "ol/style/Fill";
 import Style from "ol/style/Style";
 import "@albina-euregio/linea";
-import { FeatureLike } from "ol/Feature";
-import Point from "ol/geom/Point";
-import { toLonLat } from "ol/proj";
+import { ALBINA } from "@albina-euregio/linea/providers";
+import Feature, { type FeatureLike } from "ol/Feature";
 
 export const WeatherStationSymbol = Symbol();
 
 export async function getWeatherStationsLayer() {
-  const response = await fetch("https://static.avalanche.report/weather_stations/stations.geojson");
-  if (!response.ok) throw new Error(`HTTP ${response.status} from ${response.url}`);
-  const geojson = await response.json();
+  const listing = await ALBINA.fetchStationListing();
   const format = new GeoJSON({ featureProjection: "EPSG:3857" });
-  const features = format.readFeatures(geojson);
-  features.forEach((f) => {
-    f.set("$type", WeatherStationSymbol);
-    const id = f.get("LWD-Nummer") ?? f.getId();
-    const srcSMET = `https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/${id}.smet.gz`;
-    f.set("srcSMET", srcSMET);
+  const features = listing.features.map(({ id, geometry, properties }) => {
+    const { name, dataProviderID, dataURLs } = properties;
+    // only the properties needed by <linea-plot>, and only the SMET file of the last week
+    const station = {
+      type: "Feature",
+      id,
+      geometry,
+      properties: { name, dataProviderID, dataURLs: dataURLs?.slice(0, 1) },
+    };
+    const feature = format.readFeature({
+      type: "Feature",
+      id,
+      geometry,
+      properties: {},
+    }) as Feature;
+    feature.set("$type", WeatherStationSymbol);
+    feature.set("station", station);
+    return feature;
   });
   const attributions = [
     '<a target="_blank" href="https://avalanche.report/weather/archive">Weather Station Archive | Avalanche.report</a> (CC BY 4.0)',
@@ -48,18 +57,7 @@ export function getWeatherStationPopup(feature: FeatureLike): HTMLElement {
   p.style.width = "min(80vw, 75vh)";
   p.style.height = "42vh";
   p.style.overflow = "auto";
-  const { srcSMET, name } = feature.getProperties();
-  const station = {
-    type: "Feature",
-    id: String(feature.getId() ?? srcSMET),
-    geometry: { type: "Point", coordinates: [] as number[] },
-    properties: { name: name ?? "", dataProviderID: "ALBINA", dataURLs: [srcSMET] },
-  };
-  const geometry = feature.getGeometry();
-  if (geometry instanceof Point) {
-    station.geometry.coordinates = toLonLat(geometry.getCoordinates());
-  }
-  p.setAttribute("features", JSON.stringify([station]));
+  p.setAttribute("features", JSON.stringify([feature.get("station")]));
   p.setAttribute("showtitle", "1");
   return p;
 }
