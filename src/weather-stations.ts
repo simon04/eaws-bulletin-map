@@ -16,12 +16,12 @@ export async function getWeatherStationsLayer() {
   const format = new GeoJSON({ featureProjection: "EPSG:3857" });
   const features = listing.features.map(({ id, geometry, properties }) => {
     const { name, dataProviderID, dataURLs } = properties;
-    // only the properties needed by <linea-plot>, and only the SMET file of the last week
+    // only the properties needed by <linea-plot>; dataURLs: last week, last months, all winters
     const station = {
       type: "Feature",
       id,
       geometry,
-      properties: { name, dataProviderID, dataURLs: dataURLs?.slice(0, 1) },
+      properties: { name, dataProviderID, dataURLs },
     };
     const feature = format.readFeature({
       type: "Feature",
@@ -56,8 +56,9 @@ export function getWeatherStationPopup(feature: FeatureLike): HTMLElement {
   // explicit size since the popup shrinks to fit; leave space for its tip above/below the station
   p.style.width = "min(80vw, 75vh)";
   p.style.height = "42vh";
-  p.style.overflow = "auto";
+  p.style.overflow = "hidden auto";
   p.setAttribute("features", JSON.stringify([feature.get("station")]));
   p.setAttribute("showtitle", "1");
+  p.setAttribute("showdatepicker", "1");
   return p;
 }

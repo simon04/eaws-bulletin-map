@@ -152,16 +152,24 @@ span.square {
 }
 
 .ol-popup.default {
+  /* above the map controls, which would cover it on small screens */
+  z-index: 2;
   color: #242424;
   font-size: 0.8em;
   line-height: 1.25;
   max-width: 80vh;
 }
 
-/* linea sizes its plots to the clientWidth of this element: 0 if inline, too wide if padded */
-linea-chart {
+/* linea sizes its plots to the clientWidth of these elements: 0 if inline, too wide if padded */
+linea-chart,
+linea-year-chart {
   display: block;
   padding: 0 !important;
+}
+
+/* fit the whole date range */
+linea-plot .controls input {
+  min-width: 13.25rem !important;
 }
 
 .ol-popup.default > div {
