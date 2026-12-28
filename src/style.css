@@ -141,6 +141,16 @@ span.square {
   left: 0.5em;
 }
 
+.ol-warning-control {
+  top: 0.5em;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 60%;
+  padding: 0.4em 0.8em;
+  color: #242424;
+  background-color: #ffe08a;
+}
+
 .ol-popup.default {
   color: #242424;
   font-size: 0.8em;

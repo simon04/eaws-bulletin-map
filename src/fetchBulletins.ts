@@ -3,16 +3,25 @@ import { type AvalancheBulletin, AvalancheBulletinsSchema } from "./caaml";
 import type { Region } from "./types";
 import eawsOutlineProperties from "@eaws/outline_properties/index.json";
 
+/** Fetches all regions; those which could not be loaded are reported in `failed`. */
 export async function fetchBulletins(
   date: string,
-  region: Region | Region[],
-): Promise<AvalancheBulletin[]> {
-  if (Array.isArray(region)) {
-    return Promise.all(region.map((r) => fetchBulletins(date, r))).then((bulletins) =>
-      bulletins.flatMap((b) => b),
-    );
-  }
+  regions: Region[],
+): Promise<{ bulletins: AvalancheBulletin[]; failed: Region[] }> {
+  const failed: Region[] = [];
+  const bulletins = await Promise.all(
+    regions.map((region) =>
+      fetchRegion(date, region).catch((e) => {
+        console.warn(`Failed to load bulletins for ${region}`, e);
+        failed.push(region);
+        return [];
+      }),
+    ),
+  );
+  return { bulletins: bulletins.flat(), failed: failed.sort() };
+}
 
+async function fetchRegion(date: string, region: Region): Promise<AvalancheBulletin[]> {
   const { url, aws } = bulletinURL(date, region);
   const { bulletins } = await fetchJSON(url, { bulletins: [] }, AvalancheBulletinsSchema);
   bulletins.forEach((b) => {
@@ -40,36 +49,38 @@ export function bulletinURL(date: string, region: Region, lang = "en") {
     });
   let url: string | undefined = (aws?.url as { "api:date"?: string })?.["api:date"]
     ?.replace(/{date}/g, date)
-    ?.replace(/{region}/g, region)
-    ?.replace(/{lang}/g, lang);
-  url ??= `https://static.avalanche.report/eaws_bulletins/${date}/${date}-${region}.json`;
+    ?.replace(/{region}/g, encodeURIComponent(region))
+    ?.replace(/{lang}/g, encodeURIComponent(lang));
+  url ??= `https://static.avalanche.report/eaws_bulletins/${date}/${date}-${encodeURIComponent(region)}.json`;
 
   return { url, aws };
 }
 
+const OFFICIAL_HOSTS = new Set([
+  "static.avalanche.report",
+  ...eawsOutlineProperties.flatMap((p) =>
+    p.aws.flatMap((aws) => {
+      const url = (aws.url as { "api:date"?: string })["api:date"];
+      return url ? [new URL(url).host] : [];
+    }),
+  ),
+]);
+
+export function isOfficialURL(url: string): boolean {
+  return OFFICIAL_HOSTS.has(new URL(url).host);
+}
+
+/**
+ * Returns the fallback if the resource does not exist (404, i.e., nothing has been published).
+ * Throws on any other failure, so that callers can tell an outage from a missing bulletin.
+ */
 export async function fetchJSON<T extends v.GenericSchema>(
   url: string,
   fallback: v.InferOutput<T>,
   schema: T,
 ): Promise<v.InferOutput<T>> {
-  let res;
-  try {
-    res = await fetch(url, { cache: "no-cache" });
-  } catch (e) {
-    console.warn("Failed to fetch CAAML from " + url, e);
-    return await v.parseAsync(schema, fallback);
-  }
-  if (!res.ok) return fallback;
-  let json;
-  try {
-    json = await res.json();
-  } catch (e) {
-    return await v.parseAsync(schema, fallback);
-  }
-  try {
-    return await v.parseAsync(schema, json);
-  } catch (e) {
-    console.warn("Failed to validate CAAML from " + url, json, e);
-    return await v.parseAsync(schema, fallback);
-  }
+  const res = await fetch(url, { cache: "no-cache" });
+  if (res.status === 404) return fallback;
+  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+  return await v.parseAsync(schema, await res.json());
 }

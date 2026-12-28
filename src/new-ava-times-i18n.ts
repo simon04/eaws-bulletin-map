@@ -26,6 +26,8 @@ type Messages = {
   tomorrow: string;
   noEdition: string;
   noBulletin: (region: string) => string;
+  loadFailed: (region: string) => string;
+  unofficialSource: (host: string) => string;
   elsewhere: string;
   printedFrom: string;
   disclaimer: string;
@@ -79,6 +81,10 @@ const en: Messages = {
   tomorrow: "Tomorrow ›",
   noEdition: "No Edition Printed Today",
   noBulletin: (region) => `No avalanche bulletin could be found for ${region}.`,
+  loadFailed: (region) =>
+    `The avalanche bulletin for ${region} could not be loaded. Please try again later.`,
+  unofficialSource: (host) =>
+    `Unofficial source: this content was loaded from ${host} and is not an official avalanche bulletin.`,
   elsewhere: "Elsewhere in the Mountains",
   printedFrom: "Printed from the official avalanche bulletin: ",
   disclaimer:
@@ -167,6 +173,10 @@ const de: Messages = {
   tomorrow: "Morgen ›",
   noEdition: "Heute keine Ausgabe",
   noBulletin: (region) => `Für ${region} wurde kein Lawinenlagebericht gefunden.`,
+  loadFailed: (region) =>
+    `Der Lawinenlagebericht für ${region} konnte nicht geladen werden. Bitte später erneut versuchen.`,
+  unofficialSource: (host) =>
+    `Inoffizielle Quelle: Dieser Inhalt stammt von ${host} und ist kein offizieller Lawinenlagebericht.`,
   elsewhere: "Aus den übrigen Bergen",
   printedFrom: "Gedruckt nach dem offiziellen Lawinenlagebericht: ",
   disclaimer:
@@ -255,6 +265,10 @@ const it: Messages = {
   tomorrow: "Domani ›",
   noEdition: "Oggi nessuna edizione",
   noBulletin: (region) => `Nessun bollettino valanghe trovato per ${region}.`,
+  loadFailed: (region) =>
+    `Impossibile caricare il bollettino valanghe per ${region}. Riprovare più tardi.`,
+  unofficialSource: (host) =>
+    `Fonte non ufficiale: questo contenuto proviene da ${host} e non è un bollettino valanghe ufficiale.`,
   elsewhere: "Dalle altre montagne",
   printedFrom: "Stampato dal bollettino valanghe ufficiale: ",
   disclaimer:
@@ -343,6 +357,10 @@ const fr: Messages = {
   tomorrow: "Demain ›",
   noEdition: "Pas d’édition aujourd’hui",
   noBulletin: (region) => `Aucun bulletin d’avalanches trouvé pour ${region}.`,
+  loadFailed: (region) =>
+    `Le bulletin d’avalanches pour ${region} n’a pas pu être chargé. Veuillez réessayer plus tard.`,
+  unofficialSource: (host) =>
+    `Source non officielle : ce contenu provient de ${host} et n’est pas un bulletin d’avalanches officiel.`,
   elsewhere: "Ailleurs dans les montagnes",
   printedFrom: "Imprimé d’après le bulletin d’avalanches officiel : ",
   disclaimer:
@@ -438,6 +456,10 @@ const sl: Messages = {
   tomorrow: "Jutri ›",
   noEdition: "Danes brez izdaje",
   noBulletin: (region) => `Za ${region} ni bilo mogoče najti plazovne napovedi.`,
+  loadFailed: (region) =>
+    `Plazovne napovedi za ${region} ni bilo mogoče naložiti. Poskusite znova pozneje.`,
+  unofficialSource: (host) =>
+    `Neuraden vir: ta vsebina je bila naložena z ${host} in ni uradna plazovna napoved.`,
   elsewhere: "Drugod v gorah",
   printedFrom: "Natisnjeno po uradni plazovni napovedi: ",
   disclaimer:

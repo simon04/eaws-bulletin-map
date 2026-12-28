@@ -1,7 +1,9 @@
 import type { Regions } from "./types";
+import { isDate } from "./validate";
 
 const searchParams = new URLSearchParams(location.search);
-export const date = searchParams.get("date") || "";
+const dateParam = searchParams.get("date");
+export const date = isDate(dateParam) ? dateParam : "";
 export const regions: Regions = searchParams.get("regions") || "";
 export const bbox = searchParams.get("bbox") || "";
 export const details = searchParams.get("details") || "";

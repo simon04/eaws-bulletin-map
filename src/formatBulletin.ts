@@ -7,6 +7,7 @@ import type {
 } from "./caaml";
 import { DANGER_RATINGS, DangerRatingConfig } from "./danger-ratings";
 import type { Region } from "./types";
+import { safeURL } from "./validate";
 import enRegionNames from "@eaws/micro-regions_names/en.json";
 
 export function formatBulletin(
@@ -19,7 +20,7 @@ export function formatBulletin(
   const provider = result.appendChild(document.createElement("dt"));
   const providerLink = provider.appendChild(document.createElement("a"));
   providerLink.innerText = bulletin.source?.provider?.name || "";
-  providerLink.href = bulletin.source?.provider?.website || "";
+  providerLink.href = safeURL(bulletin.source?.provider?.website) ?? "";
   providerLink.target = "_blank";
   providerLink.rel = "external";
 
@@ -27,8 +28,8 @@ export function formatBulletin(
 
   const formatElevation = (e?: ElevationBoundaryOrBand) =>
     `🏔 ${e?.lowerBound || 0}..${e?.upperBound || "∞"}`;
-  const formatAspects = (aspects0?: Aspect[]) => {
-    if (!Array.isArray(aspects0) || !aspects0.length) return "";
+  const formatAspects = (aspects0?: Aspect[]): (Node | string)[] => {
+    if (!Array.isArray(aspects0) || !aspects0.length) return [];
     let aspects: Aspect[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     aspects = [...aspects, ...aspects];
     [, aspects] = takeDropWhile(aspects, (a) => aspects0.includes(a));
@@ -37,16 +38,19 @@ export function formatBulletin(
     if (aspects0.length > 3) {
       const main: Aspect[] = ["N", "S", "W", "E"];
       aspects = [aspects[0], main.find((a) => aspects0.includes(a))!, aspects[aspects.length - 1]];
-      return `🧭 <abbr title="${aspects0.join(",")}">${aspects.join("↷")}</abbr>`;
+      return ["🧭 ", abbr(aspects.join("↷"), aspects0.join(","))];
     } else {
-      return "🧭 " + aspects0.join(",");
+      return ["🧭 " + aspects0.join(",")];
     }
   };
-  result.appendChild(document.createElement("dd")).innerHTML =
-    `<abbr title="${enRegionNames[region as "AT-07"]}">${region}</abbr>` +
-    [bulletin.validTime?.startTime, bulletin.validTime?.endTime]
-      .map((tt) => `<br>📅 ${tt && new Date(tt).toLocaleString()}`)
-      .join("..");
+  const [start, end] = [bulletin.validTime?.startTime, bulletin.validTime?.endTime].map(
+    (tt) => `📅 ${tt && new Date(tt).toLocaleString()}`,
+  );
+  appendLines(result.appendChild(document.createElement("dd")), [
+    [abbr(region, enRegionNames[region as "AT-07"])],
+    [start + ".."],
+    [end],
+  ]);
 
   bulletin.dangerRatings?.forEach((r) => {
     result.appendChild(document.createElement("dt")).innerHTML = [
@@ -62,17 +66,32 @@ export function formatBulletin(
       avalancheProblemLink(p.problemType || ""),
       p.validTimePeriod || "",
     ].join(" ");
-    result.appendChild(document.createElement("dd")).innerHTML = [
-      formatElevation(p.elevation),
+    appendLines(result.appendChild(document.createElement("dd")), [
+      [formatElevation(p.elevation)],
       formatAspects(p.aspects),
-      p.snowpackStability && `snowpack stability: ${p.snowpackStability}`,
-      p.frequency && `frequency: ${p.frequency}`,
-      p.avalancheSize && `avalanche size: ${avalancheSizes[p.avalancheSize]}`,
-    ]
-      .filter((line) => !!line)
-      .join("<br>");
+      p.snowpackStability ? [`snowpack stability: ${p.snowpackStability}`] : [],
+      p.frequency ? [`frequency: ${p.frequency}`] : [],
+      p.avalancheSize ? [`avalanche size: ${avalancheSizes[p.avalancheSize]}`] : [],
+    ]);
   });
   return result;
+}
+
+function abbr(text: string, title: string): HTMLElement {
+  const element = document.createElement("abbr");
+  element.title = title;
+  element.textContent = text;
+  return element;
+}
+
+/** Appends the non-empty lines separated by `<br>`; strings are inserted as text, not HTML. */
+function appendLines(element: HTMLElement, lines: (Node | string)[][]) {
+  lines
+    .filter((line) => line.length)
+    .forEach((line, i) => {
+      if (i) element.append(document.createElement("br"));
+      element.append(...line);
+    });
 }
 
 export function dangerRatingLink(

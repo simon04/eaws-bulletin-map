@@ -12,13 +12,15 @@ import {
   type Texts,
 } from "./caaml";
 import { DANGER_RATINGS } from "./danger-ratings";
-import { bulletinURL, fetchJSON } from "./fetchBulletins";
+import { bulletinURL, fetchJSON, isOfficialURL } from "./fetchBulletins";
 import { isLang, LANG_NAMES, LANGS, loadRegionNames, MESSAGES } from "./new-ava-times-i18n";
+import { isDate, safeURL } from "./validate";
 
 const ASPECTS: Aspect[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 const params = new URLSearchParams(location.search);
-const date = params.get("date") || defaultDate();
+const dateParam = params.get("date");
+const date = isDate(dateParam) ? dateParam : defaultDate();
 const region = params.get("region") || "AT-07";
 const lang = params.get("lang") || "en";
 const uiLang = isLang(lang) ? lang : "en";
@@ -32,12 +34,20 @@ async function main() {
   const provider = eawsOutlineProperties
     .filter((p) => region === p.id || region.startsWith(p.id + "-"))
     .sort((a, b) => b.id.length - a.id.length)[0];
-  const url = params.get("source") || bulletinURL(date, provider?.id ?? region, lang).url;
-  const providerName = provider?.aws[0]?.name;
+  const url =
+    safeURL(params.get("source"), ["https:"]) ??
+    bulletinURL(date, provider?.id ?? region, lang).url;
+  const official = isOfficialURL(url);
+  const providerName = official ? provider?.aws[0]?.name : undefined;
 
   document.documentElement.lang = uiLang;
+  let failed = false;
   const [{ bulletins }, names] = await Promise.all([
-    fetchJSON(url, { bulletins: [] }, AvalancheBulletinsSchema),
+    fetchJSON(url, { bulletins: [] }, AvalancheBulletinsSchema).catch((e) => {
+      console.warn("Failed to load bulletins from " + url, e);
+      failed = true;
+      return { bulletins: [] as AvalancheBulletin[] };
+    }),
     loadRegionNames(uiLang),
   ]);
   regionNames = names;
@@ -50,13 +60,18 @@ async function main() {
   const leadRegion = lead?.regions?.find((r) => r.regionID === region);
 
   document.title = `The New Ava Times — ${formatDate(date, { dateStyle: "long" })}`;
+  if (!official) {
+    paper.append(
+      h("p", { className: "warning", role: "alert" }, t.unofficialSource(new URL(url).host)),
+    );
+  }
   paper.append(masthead(lead));
   const main = paper.appendChild(h("main"));
   if (!lead) {
     main.append(
       h("article", { className: "lead" }, [
         h("h2", { className: "headline" }, t.noEdition),
-        h("p", { className: "deck" }, t.noBulletin(regionName(region))),
+        h("p", { className: "deck" }, (failed ? t.loadFailed : t.noBulletin)(regionName(region))),
       ]),
     );
   } else {
@@ -86,7 +101,7 @@ async function main() {
             : h("a", { href: langLink(l), lang: l, hreflang: l }, LANG_NAMES[l]),
         ]),
       ),
-      h("p", {}, [t.printedFrom, h("a", { href: url, rel: "external" }, url)]),
+      h("p", {}, [official ? t.printedFrom : "", h("a", { href: url, rel: "external" }, url)]),
       h("p", {}, t.disclaimer),
     ]),
   );

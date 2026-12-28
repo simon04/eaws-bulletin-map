@@ -45,10 +45,26 @@ const popup = new Popup({
 
 const map = initMap();
 
-fetchBulletins(route.date, route.regions.split(" ")).then((bulletins) => {
+fetchBulletins(route.date, route.regions.split(" ")).then(({ bulletins, failed }) => {
+  if (failed.length) {
+    showWarning(
+      `Failed to load avalanche bulletins for ${failed.join(", ")}. Missing colors do not mean that there is no danger!`,
+    );
+  }
   buildMap(bulletins, route.date);
   buildMarkerMap(bulletins);
 });
+
+function showWarning(message: string) {
+  let element = document.querySelector<HTMLElement>(".ol-warning-control");
+  if (!element) {
+    element = document.createElement("div");
+    element.className = "ol-warning-control ol-unselectable ol-control";
+    element.setAttribute("role", "alert");
+    map.addControl(new Control({ element }));
+  }
+  element.appendChild(document.createElement("div")).textContent = message;
+}
 
 function initMap() {
   const mapElement = document.querySelector<HTMLDivElement>("#map")!;
@@ -75,7 +91,7 @@ function initMap() {
       input.style.padding = "2px";
       input.type = "date";
       input.value = route.date;
-      input.onchange = () => route.to(input.valueAsDate!, route.regions);
+      input.onchange = () => input.valueAsDate && route.to(input.valueAsDate, route.regions);
       const div = document.createElement("div");
       div.className = "ol-date-control ol-unselectable ol-control";
       div.appendChild(input);
@@ -124,7 +140,16 @@ function initMap() {
 
   map.addControl(new GeolocationButton());
 
-  const geocoder = new SearchNominatim({});
+  const geocoder = new SearchNominatim({
+    // ol-ext assigns strings to innerHTML, but OpenStreetMap names are untrusted
+    getTitle(f: { display_name?: string; class?: string; type?: string }): HTMLElement {
+      const title = document.createElement("span");
+      title.append(f.display_name ?? "");
+      const info = [f.class, f.type].filter(Boolean).join(" - ");
+      if (info) title.appendChild(document.createElement("i")).textContent = info;
+      return title;
+    },
+  });
   map.addControl(geocoder);
   geocoder.on("select", (e: any) => {
     map.getView().animate({
@@ -202,8 +227,12 @@ async function buildMap(bulletins: AvalancheBulletin[], date: string) {
   map.addLayer(layer);
 
   if (route.stations) {
-    const layer = await getWeatherStationsLayer();
-    map.addLayer(layer);
+    try {
+      map.addLayer(await getWeatherStationsLayer());
+    } catch (e) {
+      console.warn("Failed to load weather stations", e);
+      showWarning("Failed to load weather stations.");
+    }
   }
 }
 

@@ -318,3 +318,12 @@ footer p {
     display: none;
   }
 }
+
+.warning {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #b00020;
+  color: #b00020;
+  font-weight: bold;
+  text-align: center;
+}
