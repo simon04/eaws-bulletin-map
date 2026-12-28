@@ -7,6 +7,8 @@ import Fill from "ol/style/Fill";
 import Style from "ol/style/Style";
 import "@albina-euregio/linea";
 import { FeatureLike } from "ol/Feature";
+import Point from "ol/geom/Point";
+import { toLonLat } from "ol/proj";
 
 export const WeatherStationSymbol = Symbol();
 
@@ -19,7 +21,7 @@ export async function getWeatherStationsLayer() {
   features.forEach((f) => {
     f.set("$type", WeatherStationSymbol);
     const id = f.get("LWD-Nummer") ?? f.getId();
-    const srcSMET = `https://api.avalanche.report/lawine/grafiken/smet/woche/${id}.smet.gz`;
+    const srcSMET = `https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/${id}.smet.gz`;
     f.set("srcSMET", srcSMET);
   });
   const attributions = [
@@ -42,11 +44,22 @@ export async function getWeatherStationsLayer() {
 export function getWeatherStationPopup(feature: FeatureLike): HTMLElement {
   const p = document.createElement("linea-plot");
   p.style.display = "block";
-  p.style.width = "100%";
-  p.style.minHeight = "400px";
-  try {
-    p.setAttribute("src", feature.get("srcSMET"));
-    p.setAttribute("showTitle", "1");
-  } catch {}
+  // explicit size since the popup shrinks to fit; leave space for its tip above/below the station
+  p.style.width = "min(80vw, 75vh)";
+  p.style.height = "42vh";
+  p.style.overflow = "auto";
+  const { srcSMET, name } = feature.getProperties();
+  const station = {
+    type: "Feature",
+    id: String(feature.getId() ?? srcSMET),
+    geometry: { type: "Point", coordinates: [] as number[] },
+    properties: { name: name ?? "", dataProviderID: "ALBINA", dataURLs: [srcSMET] },
+  };
+  const geometry = feature.getGeometry();
+  if (geometry instanceof Point) {
+    station.geometry.coordinates = toLonLat(geometry.getCoordinates());
+  }
+  p.setAttribute("features", JSON.stringify([station]));
+  p.setAttribute("showtitle", "1");
   return p;
 }

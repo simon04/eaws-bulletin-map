@@ -41,6 +41,7 @@ const popup = new Popup({
   popupClass: "default",
   closeBox: true,
   positioning: "auto",
+  autoPan: { animation: { duration: 250 } },
 });
 
 const map = initMap();

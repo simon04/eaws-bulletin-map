@@ -158,6 +158,12 @@ span.square {
   max-width: 80vh;
 }
 
+/* linea sizes its plots to the clientWidth of this element: 0 if inline, too wide if padded */
+linea-chart {
+  display: block;
+  padding: 0 !important;
+}
+
 .ol-popup.default > div {
   border-color: #646cff;
   border-radius: 0;
